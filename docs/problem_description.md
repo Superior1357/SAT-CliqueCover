@@ -1,10 +1,10 @@
 # Problem description
 
 ## Problem definition
-    Find a minimum clique cover of a given undirected graph.
+    For given k, find out whether there exists a clique cover with at most k cliques.
 
 ### Clique cover
-    Clique cover of a given undirected graph is a collection of cliques that cover the whole graph.
+    Clique cover of a given undirected graph is a collection of disjoint cliques that cover the whole graph.
 
 ### Clique
     Clique is a subset of vertices of an undirected graph such that
