@@ -72,3 +72,41 @@ class InputHandler:
             InputHandler.__add_line_to_graph(graph, line, vertex_count)
 
         return graph
+
+class CLiqueCoverClause:
+    def __init__(self):
+        self.last_iter_index = 0
+        self.variables = []
+
+    def add_variable(self, vertex_id: int):
+        self.variables.append(vertex_id)
+
+    def __iter__(self):
+        self.last_iter_index = 0
+        return self
+
+    def __next__(self) -> str:
+        variable = str(self.variables[self.last_iter_index])
+        self.last_iter_index += 1
+        return variable
+
+class VariableIdParser:
+    __vertex_count: int
+
+    def __init__(self, vertex_count: int, max_clique_count: int):
+        self.__vertex_count = vertex_count
+        self.max_clique_count = max_clique_count
+
+    def parse_variable_id(self, vertex_id: int, clique_id: int, literal_type: bool) -> int:
+        assert vertex_id in range(1, self.__vertex_count + 1)
+        assert clique_id in range(1, self.max_clique_count + 1)
+
+        variable_id = (vertex_id - 1) * self.max_clique_count + clique_id
+
+        if literal_type is False:
+            variable_id *= -1
+
+        return variable_id
+    
+    def clique_ids(self) -> iter:
+        return range(1, self.max_clique_count + 1)
