@@ -86,6 +86,11 @@ class CLiqueCoverClause:
         return self
 
     def __next__(self) -> str:
+        if self.last_iter_index >= len(self.variables):
+            raise StopIteration(
+                "No more variables to iterate over."
+            )
+
         variable = str(self.variables[self.last_iter_index])
         self.last_iter_index += 1
         return variable
