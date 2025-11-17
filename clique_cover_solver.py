@@ -4,76 +4,69 @@ import subprocess
 from networkx import Graph
 from networkx import complement
 
-from Utils import InputHandler, ApplicationException, CLiqueCoverClause, VariableIdParser
+from Utils import InputHandler, ApplicationException, Clause, ClauseFactory, SAT_Solver, VariableCoder
 
 def report_error(msg: str) -> None:
     print(f"Error: {msg}", file=sys.stderr)
 
-def call_solver(cnf: list[CLiqueCoverClause]) -> subprocess.CompletedProcess:
-    pass
-
-
-
-def every_vertex_in_a_clique_cnf(graph: Graph, id_parser: VariableIdParser) -> list[CLiqueCoverClause]:
-    cnf = list[CLiqueCoverClause]()
+def every_vertex_in_a_clique_cnf(graph: Graph, clause_factory: ClauseFactory) -> list[Clause]:
+    cnf = list[Clause]()
 
     for vertex in graph.nodes:
-        clause = CLiqueCoverClause()
-        for clique_id in id_parser.clique_ids():
-            variable_id = id_parser.parse_variable_id(vertex, clique_id, True)
-            clause.add_variable(variable_id)
+        for clique_id in clause_factory.clique_ids():
+            clause_factory.add_to_clause(vertex, clique_id, True)
 
-        cnf.append(clause)
+        cnf.append(clause_factory.take_current_clause())
 
     return cnf
 
-def not_connected_vertices_not_in_the_same_clique_cnf(graph: Graph, id_parser: VariableIdParser) -> list[CLiqueCoverClause]:
-    cnf = list[CLiqueCoverClause]()
+def not_connected_vertices_not_in_the_same_clique_cnf(graph: Graph, clause_factory: ClauseFactory) -> list[Clause]:
+    cnf = list[Clause]()
     complement_graph = complement(graph)
 
     for edge in complement_graph.edges:
         vertex_1 = edge[0]
         vertex_2 = edge[1]
 
-        for clique_id in id_parser.clique_ids():
-            variable_id_1 = id_parser.parse_variable_id(vertex_1, clique_id, False)
-            variable_id_2 = id_parser.parse_variable_id(vertex_2, clique_id, False)
+        for clique_id in clause_factory.clique_ids():
+            clause_factory.add_to_clause(vertex_1, clique_id, False)
+            clause_factory.add_to_clause(vertex_2, clique_id, False)
 
-            clause = CLiqueCoverClause()
-            clause.add_variable(variable_id_1)
-            clause.add_variable(variable_id_2)
-
-            cnf.append(clause)
+            cnf.append(clause_factory.take_current_clause())
 
     return cnf
 
-def every_vertex_at_most_one_clique_cnf(graph: Graph, id_parser: VariableIdParser) -> list[CLiqueCoverClause]:
-    cnf = list[CLiqueCoverClause]()
+def every_vertex_at_most_one_clique_cnf(graph: Graph, clause_factory: ClauseFactory, max_clique_count: int) -> list[Clause]:
+    cnf = list[Clause]()
 
     for vertex in graph.nodes:
-        for clique1 in range(1, id_parser.max_clique_count + 1):
-            for clique2 in range(clique1 + 1, id_parser.max_clique_count + 1):
-                variable_id_1 = id_parser.parse_variable_id(vertex, clique1, False)
-                variable_id_2 = id_parser.parse_variable_id(vertex, clique2, False)
-                clause = CLiqueCoverClause()
+        for clique1 in range(1, max_clique_count + 1):
+            for clique2 in range(clique1 + 1, max_clique_count + 1):
+                clause_factory.add_to_clause(vertex, clique1, False)
+                clause_factory.add_to_clause(vertex, clique2, False)
 
-                clause.add_variable(variable_id_1)
-                clause.add_variable(variable_id_2)
-
-                cnf.append(clause)
+                cnf.append(clause_factory.take_current_clause())
 
     return cnf
 
-def find_vertex_cover(graph: Graph) -> None:
+def find_vertex_cover(graph: Graph, sat_solver: SAT_Solver) -> None:
     clique_count = 1 #TODO: for-loop until satisfying is found
-    id_parser = VariableIdParser(graph.number_of_nodes(), clique_count)
+    coder = VariableCoder(graph.number_of_nodes(), clique_count)
+    clause_factory = ClauseFactory(coder)
 
-    cnf1 = every_vertex_in_a_clique_cnf(graph, id_parser)
-    cnf2 = every_vertex_at_most_one_clique_cnf(graph, id_parser)
-    cnf3 = not_connected_vertices_not_in_the_same_clique_cnf(graph, id_parser)
+    cnf1 = every_vertex_in_a_clique_cnf(graph, clause_factory)
+    cnf2 = every_vertex_at_most_one_clique_cnf(graph, clause_factory, clique_count)
+    cnf3 = not_connected_vertices_not_in_the_same_clique_cnf(graph, clause_factory)
 
     cnf = cnf1 + cnf2 + cnf3
-    call_solver(cnf)
+    model = sat_solver.try_get_model(cnf, coder.variable_type_count())
+    for variable in model:
+        literal = coder.decode(variable)
+
+        if literal.literal_type is False:
+            continue
+
+        print(f"vertex: {literal.vertex_id} in clique {literal.clique_id}")
 
 """
 Clique problem solver.

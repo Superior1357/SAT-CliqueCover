@@ -1,5 +1,6 @@
 from networkx import Graph
 import sys
+import subprocess
 
 class ApplicationException(Exception):
     pass
@@ -73,45 +74,92 @@ class InputHandler:
 
         return graph
 
-class CLiqueCoverClause:
+class Clause:
     def __init__(self):
-        self.last_iter_index = 0
-        self.variables = []
+        self.variables = list[int]()
 
-    def add_variable(self, vertex_id: int):
-        self.variables.append(vertex_id)
+    def add_literal(self, literal: int) -> None:
+        assert literal != 0
+        self.variables.append(literal)
 
-    def __iter__(self):
-        self.last_iter_index = 0
-        return self
+    def __iter__(self) -> iter:
+        return iter(self.variables)
 
-    def __next__(self) -> str:
-        if self.last_iter_index >= len(self.variables):
-            raise StopIteration(
-                "No more variables to iterate over."
-            )
+class Literal:
+    def __init__(self, literal_type: bool, vertex_id: int, clique_id: int):
+        self.literal_type = literal_type
+        self.vertex_id = vertex_id
+        self.clique_id = clique_id
 
-        variable = str(self.variables[self.last_iter_index])
-        self.last_iter_index += 1
-        return variable
-
-class VariableIdParser:
-    __vertex_count: int
-
+class VariableCoder:
     def __init__(self, vertex_count: int, max_clique_count: int):
-        self.__vertex_count = vertex_count
+        self.vertex_count = vertex_count
         self.max_clique_count = max_clique_count
 
-    def parse_variable_id(self, vertex_id: int, clique_id: int, literal_type: bool) -> int:
-        assert vertex_id in range(1, self.__vertex_count + 1)
+    def variable_type_count(self) -> int:
+        return self.vertex_count * self.max_clique_count
+
+    def encode(self, vertex_id: int, clique_id: int, literal_type: bool) -> int:
+        assert vertex_id in range(1, self.vertex_count + 1)
         assert clique_id in range(1, self.max_clique_count + 1)
+        return ((vertex_id - 1) * self.max_clique_count + clique_id) * (-1 if literal_type is False else 1)
 
-        variable_id = (vertex_id - 1) * self.max_clique_count + clique_id
+    def decode(self, variable: int) -> Literal:
+        clique = variable % self.max_clique_count
+        if clique == 0:
+            clique = self.max_clique_count
 
-        if literal_type is False:
-            variable_id *= -1
+        vertex_id = (variable // self.max_clique_count) + 1
+        literal_type = variable < 0
 
-        return variable_id
+        return Literal(literal_type, vertex_id, clique)
+
+class ClauseFactory:
+    def __init__(self, encoder: VariableCoder):
+        self.__encoder = encoder
+        self.current_clause = Clause()
+
+    def add_to_clause(self, vertex_id: int, clique_id: int, literal_type: bool) -> None:
+        encoded_literal = self.__encoder.encode(vertex_id, clique_id, literal_type)
+        self.current_clause.add_literal(encoded_literal)
     
     def clique_ids(self) -> iter:
-        return range(1, self.max_clique_count + 1)
+        return range(1, self.__encoder.max_clique_count + 1)
+
+    def take_current_clause(self) -> Clause:
+        clause = self.current_clause
+        self.current_clause = Clause()
+        return clause
+
+
+class SAT_Solver:
+    def __init__(self, relative_solver_path: str, cnf_output_relative_path: str):
+        self.solver_path = relative_solver_path
+        self.cnf_output_path = cnf_output_relative_path
+
+    def __write_cnf_to_file(self, cnf: list[Clause], variable_type_count: int) -> None:
+        with open(self.cnf_output_path, "w") as file:
+            file.write(f"p cnf {variable_type_count} {len(cnf)}\n")
+            for clause in cnf:
+                file.write(f"{' '.join(map(str, clause))} 0\n")
+#TODO: better
+    def try_get_model(self, cnf: list[Clause], variable_type_count: int) -> list[Literal] | None:
+        self.__write_cnf_to_file(cnf, variable_type_count)
+        result = subprocess.run([f"./{self.solver_path} -model", self.cnf_output_path], stdout=subprocess.PIPE)
+
+        for line in result.stdout.decode("utf-8").splitlines():
+            print(line)
+
+        if result.returncode is 20:
+            return None
+
+        # TODO: better (this is just stolen from Švancara)
+        model = []
+        for line in result.stdout.decode('utf-8').split('\n'):
+            if line.startswith("v"):  # there might be more lines of the model, each starting with 'v'
+                vars = line.split(" ")
+                vars.remove("v")
+                model.extend(int(v) for v in vars)
+        model.remove(0)  # 0 is the end of the model, just ignore it
+
+        return model
