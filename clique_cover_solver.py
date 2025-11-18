@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import sys
-import subprocess
+
+import networkx
 from networkx import Graph
 from networkx import complement
 
@@ -50,23 +51,29 @@ def every_vertex_at_most_one_clique_cnf(graph: Graph, clause_factory: ClauseFact
     return cnf
 
 def find_vertex_cover(graph: Graph, sat_solver: SAT_Solver) -> None:
-    clique_count = 1 #TODO: for-loop until satisfying is found
-    coder = VariableCoder(graph.number_of_nodes(), clique_count)
-    clause_factory = ClauseFactory(coder)
+    model = None
+    coder = None
 
-    cnf1 = every_vertex_in_a_clique_cnf(graph, clause_factory)
-    cnf2 = every_vertex_at_most_one_clique_cnf(graph, clause_factory, clique_count)
-    cnf3 = not_connected_vertices_not_in_the_same_clique_cnf(graph, clause_factory)
+    for clique_count in range(1, graph.number_of_nodes() + 1):
+        coder = VariableCoder(graph.number_of_nodes(), clique_count)
+        clause_factory = ClauseFactory(coder)
 
-    cnf = cnf1 + cnf2 + cnf3
-    model = sat_solver.try_get_model(cnf, coder.variable_type_count())
+        cnf1 = every_vertex_in_a_clique_cnf(graph, clause_factory)
+        cnf2 = every_vertex_at_most_one_clique_cnf(graph, clause_factory, clique_count)
+        cnf3 = not_connected_vertices_not_in_the_same_clique_cnf(graph, clause_factory)
+
+        cnf = cnf1 + cnf2 + cnf3
+        model = sat_solver.try_get_model(cnf, coder.variable_type_count())
+        if model is not None:
+            break
+
     for variable in model:
         literal = coder.decode(variable)
 
         if literal.literal_type is False:
             continue
 
-        print(f"vertex: {literal.vertex_id} in clique {literal.clique_id}")
+        print(f"vertex: {literal.vertex_id} in clique {literal.clique_id}", file=sys.stdout)
 
 """
 Clique problem solver.
@@ -79,7 +86,11 @@ def main() -> int:
         report_error(str(e))
         return 1
 
-    find_vertex_cover(graph)
+    solver_path = "exes/glucose"
+    output_path = "cnf_output/testing_cng"
+
+    sat_solver = SAT_Solver(solver_path, output_path)
+    find_vertex_cover(graph, sat_solver)
     return 0
 
 if __name__ == "__main__":

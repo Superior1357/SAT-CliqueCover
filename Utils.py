@@ -105,12 +105,13 @@ class VariableCoder:
         return ((vertex_id - 1) * self.max_clique_count + clique_id) * (-1 if literal_type is False else 1)
 
     def decode(self, variable: int) -> Literal:
+        literal_type = variable > 0 # FIXME: decoding is not done properly
+        variable = abs(variable)
         clique = variable % self.max_clique_count
         if clique == 0:
             clique = self.max_clique_count
 
-        vertex_id = (variable // self.max_clique_count) + 1
-        literal_type = variable < 0
+        vertex_id = (variable - clique) // self.max_clique_count + 1
 
         return Literal(literal_type, vertex_id, clique)
 
@@ -145,12 +146,12 @@ class SAT_Solver:
 #TODO: better
     def try_get_model(self, cnf: list[Clause], variable_type_count: int) -> list[Literal] | None:
         self.__write_cnf_to_file(cnf, variable_type_count)
-        result = subprocess.run([f"./{self.solver_path} -model", self.cnf_output_path], stdout=subprocess.PIPE)
+        result = subprocess.run([f"./{self.solver_path}", "-model", self.cnf_output_path], stdout=subprocess.PIPE)
 
         for line in result.stdout.decode("utf-8").splitlines():
             print(line)
 
-        if result.returncode is 20:
+        if result.returncode == 20:
             return None
 
         # TODO: better (this is just stolen from Švancara)
