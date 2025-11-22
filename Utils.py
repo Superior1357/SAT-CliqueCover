@@ -29,10 +29,7 @@ class InputHandler:
 
     @staticmethod
     def __correct_vertex_id(vertex_id: int, vertex_count: int) -> bool:
-        if not vertex_id in range(1, vertex_count + 1):
-            return False
-
-        return True
+        return vertex_id in range(1, vertex_count + 1)
 
     @staticmethod
     def __get_vertex_id(vertex: str) -> int:
@@ -105,7 +102,7 @@ class VariableCoder:
         return ((vertex_id - 1) * self.max_clique_count + clique_id) * (-1 if literal_type is False else 1)
 
     def decode(self, variable: int) -> Literal:
-        literal_type = variable > 0 # FIXME: decoding is not done properly
+        literal_type = variable > 0
         variable = abs(variable)
         clique = variable % self.max_clique_count
         if clique == 0:
@@ -119,8 +116,10 @@ class ClauseFactory:
     def __init__(self, encoder: VariableCoder):
         self.__encoder = encoder
         self.current_clause = Clause()
+        self.processed_variable_count = 0
 
     def add_to_clause(self, vertex_id: int, clique_id: int, literal_type: bool) -> None:
+        self.processed_variable_count += 1
         encoded_literal = self.__encoder.encode(vertex_id, clique_id, literal_type)
         self.current_clause.add_literal(encoded_literal)
     
@@ -132,29 +131,48 @@ class ClauseFactory:
         self.current_clause = Clause()
         return clause
 
+class Statistics:
+    def __init__(self, variable_count: int, clause_count: int, taken_time_s: float):
+        self.variable_count = variable_count
+        self.clause_count = clause_count
+        self.taken_time_s = taken_time_s
+
+class StatsHandler:
+    def __init__(self, output_path: str):
+        self.output_path = open(output_path, "w")
+
+    def write_stats(self, statistics: Statistics, clique_count: int) -> None:
+        self.output_path.write(f"clique count: {clique_count};"
+                               f" variable count: {statistics.variable_count};"
+                               f" clause count: {statistics.clause_count};"
+                               f" taken time: {statistics.taken_time_s} s\n")
+    def close(self) -> None:
+        self.output_path.close()
 
 class SAT_Solver:
-    def __init__(self, relative_solver_path: str, cnf_output_relative_path: str):
+    def __init__(self, relative_solver_path: str, cnf_output_relative_path: str, verbosity: int, solver_output: str):
         self.solver_path = relative_solver_path
         self.cnf_output_path = cnf_output_relative_path
+        self.verbosity = str(verbosity)
+        self.solver_output = open(solver_output, "w")
 
     def __write_cnf_to_file(self, cnf: list[Clause], variable_type_count: int) -> None:
         with open(self.cnf_output_path, "w") as file:
             file.write(f"p cnf {variable_type_count} {len(cnf)}\n")
             for clause in cnf:
                 file.write(f"{' '.join(map(str, clause))} 0\n")
-#TODO: better
-    def try_get_model(self, cnf: list[Clause], variable_type_count: int) -> list[Literal] | None:
+
+    def try_get_model(self, cnf: list[Clause], variable_type_count: int) -> list[int] | None:
         self.__write_cnf_to_file(cnf, variable_type_count)
-        result = subprocess.run([f"./{self.solver_path}", "-model", self.cnf_output_path], stdout=subprocess.PIPE)
+        result = subprocess.run([f"./{self.solver_path}", "-model", "-verb=" + self.verbosity,
+                                 self.cnf_output_path], stdout=subprocess.PIPE)
 
         for line in result.stdout.decode("utf-8").splitlines():
-            print(line)
+            print(line, file=self.solver_output)
 
         if result.returncode == 20:
             return None
 
-        # TODO: better (this is just stolen from Švancara)
         model = []
         for line in result.stdout.decode('utf-8').split('\n'):
             if line.startswith("v"):  # there might be more lines of the model, each starting with 'v'
@@ -164,3 +182,6 @@ class SAT_Solver:
         model.remove(0)  # 0 is the end of the model, just ignore it
 
         return model
+
+    def close(self):
+        self.solver_output.close()

@@ -1,14 +1,9 @@
-#!/usr/bin/env python3
-import sys
+import time
 
-import networkx
 from networkx import Graph
 from networkx import complement
 
-from Utils import InputHandler, ApplicationException, Clause, ClauseFactory, SAT_Solver, VariableCoder
-
-def report_error(msg: str) -> None:
-    print(f"Error: {msg}", file=sys.stderr)
+from Utils import Clause, ClauseFactory, SAT_Solver, VariableCoder, Literal, Statistics
 
 def every_vertex_in_a_clique_cnf(graph: Graph, clause_factory: ClauseFactory) -> list[Clause]:
     cnf = list[Clause]()
@@ -37,7 +32,8 @@ def not_connected_vertices_not_in_the_same_clique_cnf(graph: Graph, clause_facto
 
     return cnf
 
-def every_vertex_at_most_one_clique_cnf(graph: Graph, clause_factory: ClauseFactory, max_clique_count: int) -> list[Clause]:
+def every_vertex_at_most_one_clique_cnf(graph: Graph, clause_factory: ClauseFactory, max_clique_count: int) -> list[
+    Clause]:
     cnf = list[Clause]()
 
     for vertex in graph.nodes:
@@ -50,48 +46,27 @@ def every_vertex_at_most_one_clique_cnf(graph: Graph, clause_factory: ClauseFact
 
     return cnf
 
-def find_vertex_cover(graph: Graph, sat_solver: SAT_Solver) -> None:
-    model = None
-    coder = None
+def get_clique_cover_cnf(graph: Graph, clause_factory: ClauseFactory, max_clique_count: int) -> list[Clause]:
+    cnf1 = every_vertex_in_a_clique_cnf(graph, clause_factory)
+    cnf2 = every_vertex_at_most_one_clique_cnf(graph, clause_factory, max_clique_count)
+    cnf3 = not_connected_vertices_not_in_the_same_clique_cnf(graph, clause_factory)
 
-    for clique_count in range(1, graph.number_of_nodes() + 1):
-        coder = VariableCoder(graph.number_of_nodes(), clique_count)
-        clause_factory = ClauseFactory(coder)
+    return cnf1 + cnf2 + cnf3
 
-        cnf1 = every_vertex_in_a_clique_cnf(graph, clause_factory)
-        cnf2 = every_vertex_at_most_one_clique_cnf(graph, clause_factory, clique_count)
-        cnf3 = not_connected_vertices_not_in_the_same_clique_cnf(graph, clause_factory)
+def find_clique_cover(graph: Graph, sat_solver: SAT_Solver, clique_count: int) -> (list[Literal] | None, Statistics):
+    coder = VariableCoder(graph.number_of_nodes(), clique_count)
+    clause_factory = ClauseFactory(coder)
 
-        cnf = cnf1 + cnf2 + cnf3
-        model = sat_solver.try_get_model(cnf, coder.variable_type_count())
-        if model is not None:
-            break
+    time0 = time.perf_counter()
 
-    for variable in model:
-        literal = coder.decode(variable)
+    cnf = get_clique_cover_cnf(graph, clause_factory, clique_count)
+    sat_model = sat_solver.try_get_model(cnf, coder.variable_type_count())
 
-        if literal.literal_type is False:
-            continue
+    converted_model = None
 
-        print(f"vertex: {literal.vertex_id} in clique {literal.clique_id}", file=sys.stdout)
+    if sat_model:
+        converted_model = [literal for literal in map(coder.decode, sat_model) if literal.literal_type is True]
 
-"""
-Clique problem solver.
-Reads the input (graph) from stdin and reports the result to stdout.
-"""
-def main() -> int:
-    try:
-        graph = InputHandler.read_input()
-    except ApplicationException as e:
-        report_error(str(e))
-        return 1
+    time1 = time.perf_counter()
 
-    solver_path = "exes/glucose"
-    output_path = "cnf_output/testing_cng"
-
-    sat_solver = SAT_Solver(solver_path, output_path)
-    find_vertex_cover(graph, sat_solver)
-    return 0
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return converted_model, Statistics(clause_factory.processed_variable_count, len(cnf), time1 - time0)
