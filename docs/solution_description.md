@@ -26,8 +26,8 @@ $$\displaylines { (CLIQUE(v_1, 1) \implies (\neg CLIQUE(v_1, 2) \wedge \neg CLIQ
   (CLIQUE(v_n, k) \implies (\neg CLIQUE(v_n, 1) \wedge ... \wedge \neg CLIQUE(v_n, k-1)))
 }
 $$
-3. If there's not an edge between two vertices, they can't be in the same clique: <br>
-Let $v_i, v_j, v_u, v_w$ be 4 different vertices (just an example). <br>
+3. If there's not an edge between two vertices, they can't be in the same clique: \
+Let $v_i, v_j, v_u, v_w$ be 4 different vertices (just an example). \
 Let there not be edges \{$v_i$, $v_j$\} and {$v_u$, $v_w$} (that for all pairs of different vertices not connected by an edge):
 $$
 \displaylines {
@@ -41,7 +41,7 @@ $$
 Constraints 1. and 3. are already in CNF. The program has to convert constraint 2 only.
 
 #### Second constraint conversion
-First, we convert every line into a disjunction: <wb>
+First, we convert every line into a disjunction: \
 $$\displaylines { \neg CLIQUE(v_1, 1) \vee (\neg CLIQUE(v_1, 2) \wedge \neg CLIQUE(v_1, 3)... \neg CLIQUE(v_1, k))) \wedge \\
   ( \neg CLIQUE(v_1, 2) \vee (\neg CLIQUE(v_1, 1) \wedge \neg CLIQUE(v_1, 3) \wedge ... \wedge \neg CLIQUE(v_1, k))) \wedge \\
 ... \\
@@ -51,7 +51,7 @@ $$\displaylines { \neg CLIQUE(v_1, 1) \vee (\neg CLIQUE(v_1, 2) \wedge \neg CLIQ
   ( \neg CLIQUE(v_n, k) \vee (\neg CLIQUE(v_n, 1) \wedge ... \wedge \neg CLIQUE(v_n, k-1)))
 }
 $$
-Then for every line (example shown on first line): <wb>
+Then for every line (example shown for first line): \
 $(\neg CLIQUE(v_1, 1) \vee \neg CLIQUE(v_1, 2)) \wedge (\neg CLIQUE(v_1, 1) \vee \neg CLIQUE(v_1, 3)... 
 \wedge (\neg CLIQUE(v_1, 1) \vee \neg CLIQUE(v_1, k))$
 

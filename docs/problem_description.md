@@ -1,7 +1,7 @@
 # Problem description
 
 ## Problem definition
-    For given k, find out whether there exists a clique cover with at most k cliques.
+    Find the minimal clique cover for a given undirected graph.
 
 ### Clique cover
     Clique cover of a given undirected graph is a collection of disjoint cliques that cover the whole graph.
