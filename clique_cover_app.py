@@ -32,7 +32,7 @@ def main() -> int:
                         "--output",
                         default="output_files/last_cnf.cnf",
                         type=str,
-                        help="Output path for CNF DIMACS")
+                        help="Output path for CNF DIMACS, default: output_files/last_cnf.cnf")
 
     parser.add_argument(
         "-s",
@@ -40,7 +40,7 @@ def main() -> int:
         default="exes/glucose",
         type=str,
         help=(
-            "The glucose SAT solver exe to be used."
+            "The glucose SAT solver exe to be used, default: exes/glucose"
         ),
     )
 
@@ -51,7 +51,7 @@ def main() -> int:
         type=int,
         choices=range(0, 2),
         help=(
-            "Verbosity of the SAT solver used."
+            "Verbosity of the SAT solver used, default: 1"
         ),
     )
 
@@ -61,7 +61,7 @@ def main() -> int:
         default="output_files/table.txt",
         type=str,
         help=(
-            "Output path for statistics table."
+            "Output path for statistics table, default: output_files/table.txt"
         ),
     )
 
@@ -70,7 +70,7 @@ def main() -> int:
                         default="output_files/sat_solver_output.txt",
                         type=str,
                         help=(
-                            "Output path for sat solver output."
+                            "Output path for sat solver output, default: output_files/sat_solver_output.txt"
                         )
                         )
 
