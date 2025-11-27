@@ -1,0 +1,11 @@
+clique count: 1; variable count: 186; clause count: 100; taken time: 0.0054042500123614445 s
+clique count: 2; variable count: 400; clause count: 200; taken time: 0.004913249998935498 s
+clique count: 3; variable count: 642; clause count: 314; taken time: 0.004485416007810272 s
+clique count: 4; variable count: 912; clause count: 442; taken time: 0.004571416997350752 s
+clique count: 5; variable count: 1210; clause count: 584; taken time: 0.00469654198968783 s
+clique count: 6; variable count: 1536; clause count: 740; taken time: 0.007888457999797538 s
+clique count: 7; variable count: 1890; clause count: 910; taken time: 0.05524537499877624 s
+clique count: 8; variable count: 2272; clause count: 1094; taken time: 1.0246413330023643 s
+clique count: 9; variable count: 2682; clause count: 1292; taken time: 6.554181333005545 s
+clique count: 10; variable count: 3120; clause count: 1504; taken time: 72.90606466699683 s
+clique count: 11; variable count: 3586; clause count: 1730; taken time: 0.011917374999029562 s
