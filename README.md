@@ -9,9 +9,9 @@ networkx==3.5 \
 The script should be working on UNIX systems. 
 The SAT solver used is [Glucose 4.2.1](https://github.com/audemard/glucose).
 
-Basic usage:
+Basic usage (executed in CliqueCoverVapl directory in sat_project_venv):
 ```    
-clique_cover_app.py [-h] [-o OUTPUT] [-s SOLVER] [-v {0,1}] [-t TABLE] [-i INFO]
+python3 clique_cover_app.py [-h] [-o OUTPUT] [-s SOLVER] [-v {0,1}] [-t TABLE] [-i INFO]
 ```
 Command line options:
 
