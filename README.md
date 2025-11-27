@@ -3,7 +3,8 @@
     Clique cover solver finds a minimum clique cover of a given undirected graph. 
 
 ## Execution
-The script should be working on UNIX systems.
+The script should be working on UNIX systems. 
+The SAT solver used is [Glucose 4.2.1](https://github.com/audemard/glucose).
 
 Basic usage:
 ```    
@@ -33,5 +34,5 @@ Example:
 
 [User documentation](docs/user_docs.md) \
 [Problem description](docs/problem_description.md) \
-[Solution description](docs/solution_description.md) \
-[Programmer's documentation](docs/programmer_docs.md)
+[Solution description](docs/solution_description.md) - CNF creation \
+[Programmer's documentation](docs/programmer_docs.md) - variable encoding
