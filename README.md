@@ -2,6 +2,9 @@
 
     Clique cover solver finds a minimum clique cover of a given undirected graph. 
 
+## Libraries
+networkx==3.5 \
+[networkx](https://networkx.org/en/)
 ## Execution
 The script should be working on UNIX systems. 
 The SAT solver used is [Glucose 4.2.1](https://github.com/audemard/glucose).
